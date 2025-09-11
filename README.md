@@ -1,48 +1,40 @@
-# 🤖 LLM Battle Arena
+# 🧠 Agentic AI Engineering – Course Repository
 
-This project is an **Agentic AI application** that compares answers from multiple OpenAI LLMs and selects the best one using a judge LLM.  
-
-- Ask any question once.
-- Three different OpenAI models answer independently.
-- A **judge model** evaluates the answers and decides the **winner**.
-- Results are displayed in a clean Gradio interface.
+Welcome to my **Agentic AI Engineering course repo**.  
+This repository contains my weekly assignments, projects, and experiments while learning to design and build **agentic AI systems**.
 
 ---
 
-## 🚀 Features
-- **Multi-LLM Orchestration** → same prompt sent to multiple OpenAI models.  
-- **Evaluation Agent** → a judge LLM selects the best answer.  
-- **Guardrails** → enforced JSON output for structured responses.  
-- **Gradio UI** → simple interactive interface.  
-- **Design Patterns Used**:
-  - Strategy Pattern → abstracted LLM clients.  
-  - Fan-out/Fan-in (Aggregator) → parallel queries.  
-  - Evaluator Pattern → judge agent decides the winner.  
-  - Observer Pattern → notification/logging (extendable).  
+## 📂 Repository Structure
+
+- **week1-assignment/** → Foundations of Agentic AI  
+- **week2-assignment/** → Exploring simple agent interactions  
+- **week3-assignment/** → Multi-LLM orchestration and evaluation (LLM Battle Arena)  
+- *(more weeks will be added as the course progresses)*
+
+---
+
+## 🎯 Course Goals
+
+- Understand the **principles of Agentic AI**  
+- Apply **software engineering design patterns** (Strategy, Fan-out/Fan-in, Evaluator, Observer, etc.) to LLM-based systems  
+- Experiment with **different tools** (OpenAI API, Gradio, LangChain, Autogen, etc.)  
+- Build **practical AI agent applications** step by step  
 
 ---
 
 ## 🛠️ Tech Stack
-- [OpenAI API](https://platform.openai.com/)  
-- [Gradio](https://www.gradio.app/) for the web UI  
-- [Python 3.10+](https://www.python.org/)  
+
+- **Python 3.10+**  
+- **OpenAI API** for LLM access  
+- **Gradio** for quick prototyping of interfaces  
+- **uv / venv** for environment management  
 
 ---
 
-## 📦 Installation
+## ⚡ How to Use
 
 Clone the repository:
 ```bash
-git clone https://github.com/your-username/llm-battle-arena.git
-cd llm-battle-arena
-
-Create a virtual environment and install dependencies:
-python -m venv .venv
-source .venv/bin/activate   # On Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-
-Set your OpenAI API key as an environment variable:
-export OPENAI_API_KEY="your_api_key_here" #bash
-setx OPENAI_API_KEY "your_api_key_here" #powershell
-
-
+git clone https://github.com/hanemma7moud/Agentic-AI-Engineering.git
+cd Agentic-AI-Engineering
