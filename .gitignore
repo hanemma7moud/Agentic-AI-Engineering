@@ -1,0 +1,49 @@
+# -------------------------
+# Python
+# -------------------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.manifest
+*.spec
+
+# -------------------------
+# Virtual environments
+# -------------------------
+.venv/
+venv/
+ENV/
+env/
+.ipynb_checkpoints/
+
+# -------------------------
+# IDE & editor files
+# -------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*.bak
+
+# -------------------------
+# Logs & caches
+# -------------------------
+*.log
+*.tmp
+*.DS_Store
+Thumbs.db
+
+# -------------------------
+# Secrets & configs
+# -------------------------
+.env
+.env.*
+*.key
+*.pem
