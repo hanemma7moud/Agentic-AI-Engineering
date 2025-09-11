@@ -1,101 +1,89 @@
-# app.py
+import gradio as gr
+from openai import OpenAI
 import asyncio
-from fastapi import FastAPI
-from pydantic import BaseModel
-from openai import AsyncOpenAI
-import httpx
+import json
 
-app = FastAPI()
+# OpenAI client (sync, but we'll wrap async)
+client = OpenAI(api_key="YOUR_OPENAI_KEY")
 
-# Strategy classes for LLMs
-class LLMClient:
-    async def ask(self, question: str) -> str:
-        raise NotImplementedError
+# Define models
+MODELS = {
+    "GPT-4o": "gpt-4o",
+    "GPT-4o-mini": "gpt-4o-mini",
+    "GPT-3.5": "gpt-3.5-turbo"
+}
 
-class OpenAILLM(LLMClient):
-    def __init__(self, api_key: str):
-        self.client = AsyncOpenAI(api_key=api_key)
-    async def ask(self, question: str) -> str:
-        response = await self.client.chat.completions.create(
-            model="gpt-4o-mini",
-            messages=[{"role":"user","content":question}]
-        )
-        return response.choices[0].message.content
+# Async call to query one model
+async def query_model(model: str, question: str) -> str:
+    resp = client.chat.completions.create(
+        model=model,
+        messages=[{"role":"user","content":question}]
+    )
+    return resp.choices[0].message.content
 
-class AnthropicLLM(LLMClient):
-    def __init__(self, api_key: str):
-        self.api_key = api_key
-    async def ask(self, question: str) -> str:
-        async with httpx.AsyncClient() as client:
-            resp = await client.post(
-                "https://api.anthropic.com/v1/messages",
-                headers={"x-api-key": self.api_key},
-                json={
-                    "model":"claude-3-haiku-20240307",
-                    "messages":[{"role":"user","content":question}]
-                }
-            )
-            return resp.json()["content"][0]["text"]
+# Judge function
+async def judge(question: str, answers: dict) -> str:
+    # Build JSON string of answers
+    answers_json = json.dumps(answers, indent=2)
 
-class MistralLLM(LLMClient):
-    def __init__(self, api_key: str):
-        self.api_key = api_key
-    async def ask(self, question: str) -> str:
-        async with httpx.AsyncClient() as client:
-            resp = await client.post(
-                "https://api.mistral.ai/v1/chat/completions",
-                headers={"Authorization": f"Bearer {self.api_key}"},
-                json={
-                    "model":"mistral-medium",
-                    "messages":[{"role":"user","content":question}]
-                }
-            )
-            return resp.json()["choices"][0]["message"]["content"]
+    judge_prompt = f"""
+You are a strict evaluator. The question was:
 
-# Evaluator (judge LLM)
-class Evaluator:
-    def __init__(self, api_key: str):
-        self.client = AsyncOpenAI(api_key=api_key)
-    async def decide(self, question: str, answers: dict) -> str:
-        joined = "\n\n".join([f"{k}: {v}" for k,v in answers.items()])
-        eval_prompt = f"""
-You are a strict judge. The question was: {question}
+{question}
 
-Here are the answers:
-{joined}
+Here are the answers (JSON):
+{answers_json}
 
-Which answer is the best? Reply ONLY with the LLM name.
+Choose the best answer. 
+Reply ONLY in this JSON format:
+{{
+  "winner": "MODEL_NAME"
+}}
+MODEL_NAME must be exactly one of: {list(answers.keys())}
 """
-        response = await self.client.chat.completions.create(
-            model="gpt-4o",
-            messages=[{"role":"user","content":eval_prompt}]
-        )
-        return response.choices[0].message.content.strip()
 
-# Schema
-class QuestionRequest(BaseModel):
-    question: str
+    resp = client.chat.completions.create(
+        model="gpt-4o",
+        messages=[{"role":"user","content":judge_prompt}],
+        response_format={ "type": "json_object" }  # Guardrail
+    )
+    decision = resp.choices[0].message.content
+    return decision
 
-@app.post("/ask")
-async def ask_question(payload: QuestionRequest):
-    question = payload.question
+# Orchestrator
+async def orchestrate(question: str):
+    # Fan-out queries
+    tasks = [query_model(model, question) for model in MODELS.values()]
+    results = await asyncio.gather(*tasks)
 
-    # Instantiate LLMs
-    llms = {
-        "OpenAI": OpenAILLM(api_key="OPENAI_KEY"),
-        "Anthropic": AnthropicLLM(api_key="ANTHROPIC_KEY"),
-        "Mistral": MistralLLM(api_key="MISTRAL_KEY")
-    }
-
-    # Run fan-out queries
-    results = await asyncio.gather(*[llm.ask(question) for llm in llms.values()])
-    answers = dict(zip(llms.keys(), results))
+    # Collect answers
+    answers = dict(zip(MODELS.keys(), results))
 
     # Judge
-    judge = Evaluator(api_key="OPENAI_KEY")
-    winner = await judge.decide(question, answers)
+    decision = await judge(question, answers)
+    decision_json = json.loads(decision)
 
-    # Notification (simple print, can be Slack/email)
-    print(f"🏆 Winner: {winner}")
+    return answers, decision_json
 
-    return {"answers": answers, "winner": winner}
+# Gradio UI wrapper
+def run_pipeline(question):
+    answers, decision = asyncio.run(orchestrate(question))
+    winner = decision["winner"]
+
+    output = f"🏆 **Winner: {winner}**\n\n"
+    for model, ans in answers.items():
+        highlight = "🔹" if model == winner else "▫️"
+        output += f"{highlight} **{model}**:\n{ans}\n\n"
+    return output
+
+# Gradio interface
+iface = gr.Interface(
+    fn=run_pipeline,
+    inputs=gr.Textbox(label="Ask a Question"),
+    outputs=gr.Markdown(label="Results"),
+    title="LLM Battle Arena",
+    description="Ask a question → 3 OpenAI models answer → Judge decides the winner."
+)
+
+if __name__ == "__main__":
+    iface.launch()
